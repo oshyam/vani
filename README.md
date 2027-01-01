@@ -8,15 +8,15 @@ The full product spec is in [PRD.md](PRD.md).
 
 ## Status
 
-Development build. The Tauri app, Rust crates, and React UI are on the `development` branch. There is no public installer yet.
+An unsigned macOS Apple Silicon disk image is on [GitHub Releases](https://github.com/oshyam/vani/releases). Windows and Linux installers are not published yet. This build is ad-hoc signed and not notarized.
 
 ## Download and run
 
-No public installer is available yet. After the software is finished, each release will publish one easy download per operating system at [https://github.com/oshyam/vani/releases](https://github.com/oshyam/vani/releases).
-
-Pick your system, download that file, install, then launch vani. The TinyASR model is downloaded once inside the app, not from this page.
+Download the current file for your system from [https://github.com/oshyam/vani/releases](https://github.com/oshyam/vani/releases). The TinyASR model is downloaded once inside the app, not from this page.
 
 ### Windows
+
+Windows packages are not published yet. When they are:
 
 1. Download `vani-windows-setup.exe`.
 2. Double-click the installer and follow the prompts.
@@ -26,13 +26,15 @@ Pick your system, download that file, install, then launch vani. The TinyASR mod
 
 ### macOS
 
-1. Download `vani-macos.dmg`.
+1. Download `vani-macos.dmg`. This file is Apple Silicon only.
 2. Open the `.dmg` and drag vani into Applications.
-3. Launch vani from Applications.
+3. Launch vani from Applications. If macOS blocks the unsigned app, Control-click vani and choose Open.
 4. On first launch, allow the one-time TinyASR model download.
 5. Grant microphone permission, set the shortcut, and start dictating.
 
 ### Linux
+
+Linux packages are not published yet. When they are:
 
 1. Download `vani-linux.AppImage`.
 2. Make it executable, then run it. No extra installer is required.
