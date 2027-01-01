@@ -4506,7 +4506,7 @@ dependencies = [
 
 [[package]]
 name = "vani-asr"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "flate2",
  "futures-util",
@@ -4522,7 +4522,7 @@ dependencies = [
 
 [[package]]
 name = "vani-audio"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cpal",
  "serde",
@@ -4531,7 +4531,7 @@ dependencies = [
 
 [[package]]
 name = "vani-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -4546,7 +4546,7 @@ dependencies = [
 
 [[package]]
 name = "vani-desktop"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "arboard",
  "serde",
@@ -4564,7 +4564,7 @@ dependencies = [
 
 [[package]]
 name = "vani-platform"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "arboard",
  "dispatch2",
@@ -4575,7 +4575,7 @@ dependencies = [
 
 [[package]]
 name = "vani-storage"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "chrono",
  "rusqlite",
@@ -4586,7 +4586,7 @@ dependencies = [
 
 [[package]]
 name = "vani-vad"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "vcpkg"
