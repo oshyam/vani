@@ -23,9 +23,10 @@ for arg in "$@"; do
   esac
 done
 
-if pgrep -x vani-desktop >/dev/null 2>&1; then
+if pgrep -x vani >/dev/null 2>&1 || pgrep -x vani-desktop >/dev/null 2>&1; then
   osascript -e 'quit app "vani"' >/dev/null 2>&1 || true
   sleep 1
+  pkill -x vani >/dev/null 2>&1 || true
   pkill -x vani-desktop >/dev/null 2>&1 || true
 fi
 

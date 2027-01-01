@@ -73,8 +73,39 @@ fn position_notch(app: &AppHandle, settings: &Settings, expanded: bool) -> Resul
     window
         .set_size(size)
         .and_then(|_| window.set_position(pos))
+        .and_then(|_| window.set_visible_on_all_workspaces(true))
         .and_then(|_| window.set_always_on_top(settings.notch.always_on_top))
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    #[cfg(target_os = "macos")]
+    if let Ok(ns_window) = window.ns_window() {
+        // Safety: Tauri guarantees the NSWindow pointer is valid for this window.
+        unsafe {
+            vani_platform::configure_overlay_window(ns_window, settings.notch.always_on_top);
+        }
+    }
+    Ok(())
+}
+
+fn show_notch(app: &AppHandle, settings: &Settings) {
+    if !settings.notch.enabled {
+        return;
+    }
+    if let Err(err) = position_notch(app, settings, false) {
+        eprintln!("Could not position notch: {err}");
+    }
+    if let Some(window) = app.get_webview_window("notch") {
+        #[cfg(target_os = "macos")]
+        if let Ok(ns_window) = window.ns_window() {
+            // Safety: Tauri guarantees the NSWindow pointer is valid for this window.
+            unsafe {
+                vani_platform::show_overlay_window(ns_window);
+            }
+            return;
+        }
+        if let Err(err) = window.show() {
+            eprintln!("Could not show notch: {err}");
+        }
+    }
 }
 
 fn register_shortcut(app: &AppHandle, shortcut: &str) -> Result<(), String> {
@@ -119,16 +150,7 @@ fn start_session(app: AppHandle) {
             notch: settings.notch.clone(),
         },
     );
-    if settings.notch.enabled {
-        if let Err(err) = position_notch(&app, &settings, false) {
-            eprintln!("Could not position notch: {err}");
-        }
-        if let Some(window) = app.get_webview_window("notch") {
-            if let Err(err) = window.show() {
-                eprintln!("Could not show notch: {err}");
-            }
-        }
-    }
+    show_notch(&app, &settings);
     let core = state.core.clone();
     std::thread::spawn(move || {
         let result = core.run_dictation(|event| emit_core(&app, event));
@@ -443,7 +465,9 @@ pub fn run() {
         ])
         .setup(move |app| {
             let settings = core.settings().unwrap_or_default();
-            let _ = register_shortcut(app.handle(), &settings.shortcut);
+            if let Err(err) = register_shortcut(app.handle(), &settings.shortcut) {
+                eprintln!("Could not register shortcut: {err}");
+            }
 
             let notch =
                 WebviewWindowBuilder::new(app, "notch", WebviewUrl::App("notch.html".into()))
@@ -454,6 +478,7 @@ pub fn run() {
                     .focusable(false)
                     .accept_first_mouse(true)
                     .always_on_top(true)
+                    .visible_on_all_workspaces(true)
                     .skip_taskbar(true)
                     .resizable(false)
                     .visible(false)
@@ -461,6 +486,16 @@ pub fn run() {
                     .inner_size(340.0, 60.0)
                     .build()?;
             let _ = notch.set_ignore_cursor_events(false);
+            #[cfg(target_os = "macos")]
+            if let Ok(ns_window) = notch.ns_window() {
+                // Safety: Tauri guarantees the NSWindow pointer is valid for this window.
+                unsafe {
+                    vani_platform::configure_overlay_window(
+                        ns_window,
+                        settings.notch.always_on_top,
+                    );
+                }
+            }
 
             let show = MenuItem::with_id(app, "show", "Open vani", true, None::<&str>)?;
             let dictate = MenuItem::with_id(app, "dictate", "Start dictation", true, None::<&str>)?;
@@ -485,13 +520,45 @@ pub fn run() {
             if settings.model_ready_or_false(&core) {
                 let _ = core.activate_language(&settings.language);
             }
-            if !vani_platform::accessibility_trusted() {
+            if !vani_platform::accessibility_trusted() && should_prompt_accessibility_once() {
                 vani_platform::prompt_accessibility();
             }
             Ok(())
         })
         .run(tauri::generate_context!())
         .expect("error while running vani");
+}
+
+fn should_prompt_accessibility_once() -> bool {
+    let Ok(dir) = vani_platform::app_data_dir() else {
+        return false;
+    };
+    should_prompt_with_marker(&dir.join(".accessibility_prompted"))
+}
+
+fn should_prompt_with_marker(marker: &std::path::Path) -> bool {
+    if marker.exists() {
+        return false;
+    }
+    if let Some(parent) = marker.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    std::fs::write(marker, b"1").is_ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn accessibility_prompt_runs_only_once_per_marker() {
+        let dir = std::env::temp_dir().join(format!("vani-ax-marker-{}", std::process::id()));
+        let marker = dir.join(".accessibility_prompted");
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(should_prompt_with_marker(&marker));
+        assert!(!should_prompt_with_marker(&marker));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
 
 trait ModelReady {

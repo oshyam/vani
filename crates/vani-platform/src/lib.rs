@@ -140,8 +140,12 @@ fn macos_paste_key() -> Result<enigo::Key, PlatformError> {
 
 fn paste_shortcut() -> Result<(), PlatformError> {
     use enigo::{Direction, Enigo, Key, Keyboard, Settings};
-    let mut enigo =
-        Enigo::new(&Settings::default()).map_err(|e| PlatformError::Insert(e.to_string()))?;
+    let mut enigo = Enigo::new(&Settings {
+        // Paste must not reopen the Accessibility prompt on every insertion.
+        open_prompt_to_get_permissions: false,
+        ..Settings::default()
+    })
+    .map_err(|e| PlatformError::Insert(e.to_string()))?;
     #[cfg(target_os = "macos")]
     let (modifier, key) = (Key::Meta, macos_paste_key()?);
     #[cfg(not(target_os = "macos"))]
@@ -182,6 +186,29 @@ pub fn prompt_accessibility() {
     macos::prompt_accessibility();
 }
 
+/// Configure a floating overlay window so it stays visible above other apps
+/// (including macOS fullscreen Spaces) without hiding on deactivate.
+///
+/// # Safety
+/// On macOS, `ns_window` must be a valid `NSWindow` pointer owned by the caller.
+pub unsafe fn configure_overlay_window(ns_window: *mut std::ffi::c_void, always_on_top: bool) {
+    #[cfg(target_os = "macos")]
+    macos::configure_overlay_window(ns_window, always_on_top);
+    #[cfg(not(target_os = "macos"))]
+    let _ = (ns_window, always_on_top);
+}
+
+/// Show a floating overlay window above the active app without stealing focus.
+///
+/// # Safety
+/// On macOS, `ns_window` must be a valid `NSWindow` pointer owned by the caller.
+pub unsafe fn show_overlay_window(ns_window: *mut std::ffi::c_void) {
+    #[cfg(target_os = "macos")]
+    macos::show_overlay_window(ns_window);
+    #[cfg(not(target_os = "macos"))]
+    let _ = ns_window;
+}
+
 pub fn accessibility_hint() -> &'static str {
     #[cfg(target_os = "macos")]
     {
@@ -214,30 +241,76 @@ pub fn microphone_hint() -> &'static str {
 
 #[cfg(target_os = "macos")]
 mod macos {
-    use std::process::Command;
+    use std::ffi::c_void;
     use std::sync::Mutex;
+
+    use core_foundation::base::TCFType;
+    use objc2_app_kit::{
+        NSApplicationActivationOptions, NSRunningApplication, NSStatusWindowLevel, NSWindow,
+        NSWindowCollectionBehavior, NSWorkspace,
+    };
 
     static FRONT_PID: Mutex<Option<i32>> = Mutex::new(None);
 
     pub fn remember_frontmost() {
-        *FRONT_PID.lock().unwrap() = frontmost_pid();
+        let Some(pid) = frontmost_pid() else {
+            return;
+        };
+        if pid != std::process::id() as i32 {
+            *FRONT_PID.lock().unwrap() = Some(pid);
+        }
     }
 
     pub fn restore_frontmost() {
         let Some(pid) = *FRONT_PID.lock().unwrap() else {
             return;
         };
-        let script = format!(
-            "tell application \"System Events\" to set frontmost of first process whose unix id is {pid} to true"
-        );
-        let _ = Command::new("osascript").args(["-e", &script]).status();
+        if pid == std::process::id() as i32 {
+            return;
+        }
+        let _ = dispatch2::run_on_main(move |_| {
+            if let Some(app) = NSRunningApplication::runningApplicationWithProcessIdentifier(pid) {
+                #[allow(deprecated)]
+                app.activateWithOptions(NSApplicationActivationOptions::ActivateIgnoringOtherApps);
+            }
+        });
+    }
+
+    pub unsafe fn configure_overlay_window(ns_window: *mut c_void, always_on_top: bool) {
+        if ns_window.is_null() {
+            return;
+        }
+        let addr = ns_window as usize;
+        let _ = dispatch2::run_on_main(move |_| {
+            let window = &*(addr as *const NSWindow);
+            let behavior = window.collectionBehavior()
+                | NSWindowCollectionBehavior::CanJoinAllSpaces
+                | NSWindowCollectionBehavior::FullScreenAuxiliary
+                | NSWindowCollectionBehavior::Stationary
+                | NSWindowCollectionBehavior::IgnoresCycle;
+            window.setCollectionBehavior(behavior);
+            window.setHidesOnDeactivate(false);
+            window.setLevel(if always_on_top {
+                NSStatusWindowLevel
+            } else {
+                0
+            });
+        });
+    }
+
+    pub unsafe fn show_overlay_window(ns_window: *mut c_void) {
+        if ns_window.is_null() {
+            return;
+        }
+        let addr = ns_window as usize;
+        let _ = dispatch2::run_on_main(move |_| {
+            let window = &*(addr as *const NSWindow);
+            // Order front without making key so Chrome keeps keyboard focus.
+            window.orderFrontRegardless();
+        });
     }
 
     pub fn accessibility_trusted() -> bool {
-        #[link(name = "ApplicationServices", kind = "framework")]
-        extern "C" {
-            fn AXIsProcessTrusted() -> u8;
-        }
         unsafe { AXIsProcessTrusted() != 0 }
     }
 
@@ -245,19 +318,31 @@ mod macos {
         if accessibility_trusted() {
             return;
         }
-        let _ = Command::new("open")
-            .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
-            .status();
+        let key = unsafe {
+            core_foundation::string::CFString::wrap_under_get_rule(kAXTrustedCheckOptionPrompt)
+        };
+        let options = core_foundation::dictionary::CFDictionary::from_CFType_pairs(&[(
+            key,
+            core_foundation::boolean::CFBoolean::true_value(),
+        )]);
+        unsafe {
+            AXIsProcessTrustedWithOptions(options.as_concrete_TypeRef());
+        }
+    }
+
+    #[link(name = "ApplicationServices", kind = "framework")]
+    extern "C" {
+        fn AXIsProcessTrusted() -> u8;
+        fn AXIsProcessTrustedWithOptions(
+            options: core_foundation::dictionary::CFDictionaryRef,
+        ) -> u8;
+        static kAXTrustedCheckOptionPrompt: core_foundation::string::CFStringRef;
     }
 
     fn frontmost_pid() -> Option<i32> {
-        let output = Command::new("osascript")
-            .args([
-                "-e",
-                "tell application \"System Events\" to unix id of first process whose frontmost is true",
-            ])
-            .output()
-            .ok()?;
-        String::from_utf8(output.stdout).ok()?.trim().parse().ok()
+        let workspace = NSWorkspace::sharedWorkspace();
+        workspace
+            .frontmostApplication()
+            .map(|app| app.processIdentifier())
     }
 }

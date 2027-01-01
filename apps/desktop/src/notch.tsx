@@ -35,6 +35,9 @@ function Notch() {
   }
 
   useEffect(() => {
+    api.getSettings().then((settings) => useApp.setState({ notch: settings.notch })).catch(() => {
+      // The sessionStarting event still supplies notch settings if this fails.
+    });
     const subscription = onCoreEvent((event) => {
       if (event.type === "sessionStarting") {
         setExpanded(false);
@@ -56,14 +59,20 @@ function Notch() {
     return () => clearTimeout(timer);
   }, [done, notch, expanded, hovering, failure]);
 
-  if (phase === "idle" || !notch?.enabled) return null;
+  // The native window is shown before the session event can arrive, so keep the
+  // bar visible instead of rendering an empty transparent window.
+  if (notch && !notch.enabled) return null;
+  const theme = notch?.theme ?? "system";
+  const animation = notch?.animation ?? "subtle";
+  const radius = notch?.cornerRadius ?? 18;
+  const opacity = notch?.opacity ?? 0.92;
 
   return (
     <aside
       className="notch"
-      data-theme={notch.theme}
-      data-motion={notch.animation}
-      style={{ borderRadius: notch.cornerRadius, "--alpha": notch.opacity } as React.CSSProperties}
+      data-theme={theme}
+      data-motion={animation}
+      style={{ borderRadius: radius, "--alpha": opacity } as React.CSSProperties}
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
     >

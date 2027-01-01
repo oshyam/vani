@@ -71,6 +71,9 @@ fi
 mv "$STAGE/vani.app" "$DEST/vani.app"
 # Clear quarantine only after the checksum matched.
 xattr -dr com.apple.quarantine "$DEST/vani.app" 2>/dev/null || true
+# Make Launchpad and Applications pick up this copy, not a leftover disk image.
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$DEST/vani.app" >/dev/null 2>&1 || true
+mdimport "$DEST/vani.app" >/dev/null 2>&1 || true
 echo "Installed $DEST/vani.app"
 
 if [ "${VANI_NO_OPEN:-0}" != 1 ]; then

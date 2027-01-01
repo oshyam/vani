@@ -13,3 +13,5 @@ enigo = "0.3"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 dispatch2 = "0.3"
+core-foundation = "0.10"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSWindow", "NSWorkspace", "NSRunningApplication", "libc"] }
