@@ -8,7 +8,7 @@ The full product spec is in [PRD.md](PRD.md).
 
 ## Status
 
-An unsigned macOS Apple Silicon disk image is on [GitHub Releases](https://github.com/oshyam/vani/releases). Windows and Linux installers are not published yet. This build is ad-hoc signed and not notarized.
+A macOS Apple Silicon disk image is on [GitHub Releases](https://github.com/oshyam/vani/releases). Windows and Linux installers are not published yet. This build is ad-hoc signed and not notarized.
 
 ## Download and run
 
@@ -28,7 +28,7 @@ Windows packages are not published yet. When they are:
 
 1. Download `vani-macos.dmg`. This file is Apple Silicon only.
 2. Open the `.dmg` and drag vani into Applications.
-3. Launch vani from Applications. If macOS blocks the unsigned app, Control-click vani and choose Open.
+3. Launch vani from Applications. If macOS blocks the app because it is not notarized, open System Settings, go to Privacy & Security, and choose Open Anyway.
 4. On first launch, allow the one-time TinyASR model download.
 5. Grant microphone permission, set the shortcut, and start dictating.
 

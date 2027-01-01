@@ -2,7 +2,7 @@
 
 Create a public release only after the software is ready to ship.
 
-The current download is an unsigned Apple Silicon `vani-macos.dmg` on [GitHub Releases](https://github.com/oshyam/vani/releases). It is not notarized. Windows and Linux packages are not published yet.
+The current download is an Apple Silicon `vani-macos.dmg` on [GitHub Releases](https://github.com/oshyam/vani/releases). The app bundle is ad-hoc signed and not notarized. Windows and Linux packages are not published yet.
 
 Publish one primary download per OS on [https://github.com/oshyam/vani/releases](https://github.com/oshyam/vani/releases):
 
