@@ -12,7 +12,13 @@ A macOS Apple Silicon disk image is on [GitHub Releases](https://github.com/oshy
 
 ## Download and run
 
-Download the current file for your system from [https://github.com/oshyam/vani/releases](https://github.com/oshyam/vani/releases). The TinyASR model is downloaded once inside the app, not from this page.
+On an Apple silicon Mac, install the latest release with one command:
+
+```bash
+curl -fsSL https://github.com/oshyam/vani/releases/latest/download/install.sh | sh
+```
+
+That checks the download, installs vani, and opens it. Other systems use the files on [GitHub Releases](https://github.com/oshyam/vani/releases). The TinyASR model is downloaded once inside the app, not from this page.
 
 ### Windows
 
@@ -26,7 +32,13 @@ Windows packages are not published yet. When they are:
 
 ### macOS
 
-Apple Silicon only. The app is not notarized yet. The installer checks the download, copies vani into Applications, and clears the download flag so the first open does not need Open Anyway.
+Apple Silicon only. The app is not notarized yet. The one-line installer checks the download, copies vani into Applications, and clears the download flag so the first open does not need Open Anyway.
+
+```bash
+curl -fsSL https://github.com/oshyam/vani/releases/latest/download/install.sh | sh
+```
+
+If you already downloaded `install.sh`:
 
 ```bash
 sh install.sh

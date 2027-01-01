@@ -1,12 +1,12 @@
 #!/bin/sh
-# Install vani on Apple silicon. Verifies the disk image, copies the app, then
-# clears the download quarantine flag so the first open does not need Open Anyway.
+# Install the latest vani macOS release. Verifies the disk image, copies the app,
+# then clears the download quarantine flag so the first open does not need Open Anyway.
 set -eu
 
 REPO=oshyam/vani
-TAG=${VANI_TAG:-v0.1.2}
 DMG_NAME=vani-macos.dmg
 SUM_NAME=vani-macos.dmg.sha256
+BASE=${VANI_DOWNLOAD_BASE:-https://github.com/$REPO/releases/latest/download}
 
 fail() {
   echo "vani install: $*" >&2
@@ -40,14 +40,8 @@ if [ "${1:-}" ]; then
 else
   DMG=$TMP/$DMG_NAME
   SUM=$TMP/$SUM_NAME
-  if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-    gh release download "$TAG" -R "$REPO" -p "$DMG_NAME" -p "$SUM_NAME" -D "$TMP" --clobber
-  else
-    curl -fsSL -o "$DMG" "https://github.com/$REPO/releases/download/$TAG/$DMG_NAME" \
-      || fail "could not download $DMG_NAME. The repository may be private."
-    curl -fsSL -o "$SUM" "https://github.com/$REPO/releases/download/$TAG/$SUM_NAME" \
-      || fail "could not download $SUM_NAME"
-  fi
+  curl -fsSL -o "$DMG" "$BASE/$DMG_NAME" || fail "could not download $DMG_NAME"
+  curl -fsSL -o "$SUM" "$BASE/$SUM_NAME" || fail "could not download $SUM_NAME"
 fi
 
 [ -f "$SUM" ] || fail "checksum file is required"
