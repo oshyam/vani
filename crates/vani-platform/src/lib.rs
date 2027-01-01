@@ -1,6 +1,7 @@
 //! Platform operations: app directories, clipboard paste, and permission hints.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
 
@@ -91,7 +92,8 @@ pub fn insert_text(text: &str, paste: bool, restore_clipboard: bool) -> InsertRe
         };
     }
 
-    if !paste {
+    // Stopping from vani's own window must not yank the user back to another app.
+    if !paste || KEEP_CURRENT_FOCUS.load(Ordering::SeqCst) {
         return InsertResult {
             inserted: false,
             copied: true,
@@ -160,9 +162,20 @@ fn paste_shortcut() -> Result<(), PlatformError> {
         .map_err(|e| PlatformError::Insert(e.to_string()))
 }
 
+static KEEP_CURRENT_FOCUS: AtomicBool = AtomicBool::new(false);
+
 pub fn remember_frontmost() {
+    KEEP_CURRENT_FOCUS.store(false, Ordering::SeqCst);
     #[cfg(target_os = "macos")]
     macos::remember_frontmost();
+}
+
+pub fn keep_current_focus(keep: bool) {
+    KEEP_CURRENT_FOCUS.store(keep, Ordering::SeqCst);
+}
+
+fn should_restore_frontmost(keep_current: bool, remembered: Option<i32>, self_pid: i32) -> bool {
+    !keep_current && matches!(remembered, Some(pid) if pid != self_pid)
 }
 
 pub fn restore_frontmost() {
@@ -253,22 +266,27 @@ mod macos {
     static FRONT_PID: Mutex<Option<i32>> = Mutex::new(None);
 
     pub fn remember_frontmost() {
-        let Some(pid) = frontmost_pid() else {
-            return;
-        };
-        if pid != std::process::id() as i32 {
-            *FRONT_PID.lock().unwrap() = Some(pid);
-        }
+        let pid = frontmost_pid();
+        // Clear a stale target when dictation starts inside vani itself.
+        *FRONT_PID.lock().unwrap() = pid.filter(|pid| *pid != std::process::id() as i32);
     }
 
     pub fn restore_frontmost() {
-        let Some(pid) = *FRONT_PID.lock().unwrap() else {
-            return;
-        };
-        if pid == std::process::id() as i32 {
+        let remembered = *FRONT_PID.lock().unwrap();
+        if !super::should_restore_frontmost(
+            super::KEEP_CURRENT_FOCUS.load(std::sync::atomic::Ordering::SeqCst),
+            remembered,
+            std::process::id() as i32,
+        ) {
             return;
         }
-        let _ = dispatch2::run_on_main(move |_| {
+        let Some(pid) = remembered else {
+            return;
+        };
+        dispatch2::run_on_main(move |_| {
+            if frontmost_pid() == Some(pid) {
+                return;
+            }
             if let Some(app) = NSRunningApplication::runningApplicationWithProcessIdentifier(pid) {
                 #[allow(deprecated)]
                 app.activateWithOptions(NSApplicationActivationOptions::ActivateIgnoringOtherApps);
@@ -281,7 +299,7 @@ mod macos {
             return;
         }
         let addr = ns_window as usize;
-        let _ = dispatch2::run_on_main(move |_| {
+        dispatch2::run_on_main(move |_| {
             let window = &*(addr as *const NSWindow);
             let behavior = window.collectionBehavior()
                 | NSWindowCollectionBehavior::CanJoinAllSpaces
@@ -303,7 +321,7 @@ mod macos {
             return;
         }
         let addr = ns_window as usize;
-        let _ = dispatch2::run_on_main(move |_| {
+        dispatch2::run_on_main(move |_| {
             let window = &*(addr as *const NSWindow);
             // Order front without making key so Chrome keeps keyboard focus.
             window.orderFrontRegardless();
@@ -344,5 +362,18 @@ mod macos {
         workspace
             .frontmostApplication()
             .map(|app| app.processIdentifier())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::should_restore_frontmost;
+
+    #[test]
+    fn stop_from_vani_does_not_switch_apps() {
+        assert!(!should_restore_frontmost(true, Some(42), 7));
+        assert!(!should_restore_frontmost(false, Some(7), 7));
+        assert!(!should_restore_frontmost(false, None, 7));
+        assert!(should_restore_frontmost(false, Some(42), 7));
     }
 }

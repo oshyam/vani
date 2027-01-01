@@ -307,7 +307,12 @@ fn start_dictation(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn stop_dictation(state: tauri::State<AppState>) -> Result<(), String> {
+fn stop_dictation(app: AppHandle, state: tauri::State<AppState>) -> Result<(), String> {
+    let keep = app
+        .get_webview_window("main")
+        .and_then(|window| window.is_focused().ok())
+        .unwrap_or(false);
+    vani_platform::keep_current_focus(keep);
     state.core.stop_dictation();
     Ok(())
 }
