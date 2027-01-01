@@ -1,0 +1,15 @@
+[package]
+name = "vani-platform"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "OS-specific paths, insertion, and permissions for vani"
+
+[dependencies]
+thiserror.workspace = true
+serde.workspace = true
+arboard = "3"
+enigo = "0.3"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+dispatch2 = "0.3"

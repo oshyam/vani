@@ -1,0 +1,46 @@
+---
+description: General coding standards for vani.
+alwaysApply: true
+---
+
+# Coding standards
+
+Follow the existing code first. When the codebase is silent, use these defaults.
+
+## General
+
+- Prefer clear names, small functions, and early returns.
+- Handle errors at the point they can be acted on. Do not swallow failures.
+- Validate inputs at trust boundaries: UI commands, IPC, files, network, and OS APIs.
+- Never commit secrets, tokens, or private user data.
+- Keep platform-specific code isolated. Shared logic stays OS-agnostic.
+- Do not block the UI thread with audio capture, inference, disk, or network work.
+
+## Modular design
+
+- Split code by responsibility: UI in React, native work in Rust, shared types in contracts.
+- Keep each crate, package, and feature focused: `vani-core`, `vani-audio`, `vani-asr`, `vani-vad`, `vani-storage`, `vani-platform`.
+- Put feature UI under `features/<name>/`. Shared UI goes in `packages/ui`; shared types go in `packages/contracts`.
+- Export a small public API from each module. Keep helpers private to that module.
+- Depend inward: features may use shared packages and crates; shared code must not import feature UI.
+- Avoid circular dependencies between crates, packages, and features.
+- Do not create a new crate or package for a tiny utility. Add a boundary only around independently testable work.
+
+## TypeScript and React
+
+- Use TypeScript strictly. Avoid `any`; narrow unknown values instead.
+- Prefer function components and hooks. Keep components presentational when possible.
+- Type Tauri command payloads and events. Keep frontend contracts in sync with Rust.
+- Clean up event listeners, timers, and subscriptions.
+
+## Rust
+
+- Prefer typed errors over panics in application code.
+- Do not hold locks across long-running inference or I/O.
+- Keep `unsafe` rare, local, and justified with a comment.
+- Run `cargo fmt` and address `clippy` warnings in touched code.
+
+## Tests and comments
+
+- Add or update a focused test when changing non-trivial logic.
+- Comment why, not what. Delete commented-out code.

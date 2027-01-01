@@ -1,0 +1,30 @@
+[package]
+name = "vani-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "vani desktop application"
+
+[lib]
+name = "vani_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+vani-core.workspace = true
+vani-audio.workspace = true
+vani-platform.workspace = true
+vani-storage.workspace = true
+arboard = "3"
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "2", features = ["tray-icon", "macos-private-api"] }
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-autostart = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]

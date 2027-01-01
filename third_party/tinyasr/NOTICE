@@ -1,0 +1,6 @@
+tinyasr is vendored from https://github.com/dkaraush/tinyasr
+revision 82df8aaa266baacd80f54f80459028dd24e55b31
+license Apache-2.0 (see LICENSE)
+
+Models are not vendored. vani downloads them from
+https://huggingface.co/TelegramMessenger/TinyASR

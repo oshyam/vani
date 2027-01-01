@@ -1,0 +1,30 @@
+[workspace]
+resolver = "2"
+members = [
+    "apps/desktop/src-tauri",
+    "crates/vani-core",
+    "crates/vani-audio",
+    "crates/vani-asr",
+    "crates/vani-vad",
+    "crates/vani-storage",
+    "crates/vani-platform",
+    "third_party/tinyasr",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+vani-core = { path = "crates/vani-core" }
+vani-audio = { path = "crates/vani-audio" }
+vani-asr = { path = "crates/vani-asr" }
+vani-vad = { path = "crates/vani-vad" }
+vani-storage = { path = "crates/vani-storage" }
+vani-platform = { path = "crates/vani-platform" }
+tinyasr = { path = "third_party/tinyasr" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs"] }

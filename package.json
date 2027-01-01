@@ -1,0 +1,12 @@
+{
+  "name": "vani",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev": "pnpm --filter @vani/desktop tauri dev",
+    "build": "pnpm --filter @vani/desktop tauri build",
+    "desktop": "pnpm --filter @vani/desktop dev",
+    "test": "pnpm --filter @vani/desktop test && cargo test --workspace --exclude tinyasr",
+    "lint": "pnpm --filter @vani/desktop lint"
+  }
+}

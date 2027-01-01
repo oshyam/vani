@@ -1,0 +1,15 @@
+vani uses TinyASR.
+
+TinyASR library and models:
+- Source: https://github.com/dkaraush/tinyasr
+- Models: https://huggingface.co/TelegramMessenger/TinyASR
+- License: Apache License 2.0
+- Vendored revision: 82df8aaa266baacd80f54f80459028dd24e55b31
+
+Training data attribution:
+- YODAS v3 (ESPnet), Creative Commons Attribution 3.0
+
+Voice activity detection:
+- Silero VAD, MIT License
+
+The crates.io package tinyasr 0.1.0 still lists GPL-3.0-or-later. vani vendors the later Apache-2.0 GitHub revision instead.

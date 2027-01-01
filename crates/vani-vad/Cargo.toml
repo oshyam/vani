@@ -1,0 +1,8 @@
+[package]
+name = "vani-vad"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Audio level metering for vani. Speech VAD lives inside TinyASR."
+
+[dependencies]

@@ -1,0 +1,17 @@
+[package]
+name = "vani-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Dictation orchestration for vani"
+
+[dependencies]
+vani-audio.workspace = true
+vani-asr.workspace = true
+vani-vad.workspace = true
+vani-storage.workspace = true
+vani-platform.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true

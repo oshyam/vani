@@ -1,0 +1,11 @@
+[package]
+name = "vani-audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Microphone capture and resampling for vani"
+
+[dependencies]
+cpal = "0.15"
+thiserror.workspace = true
+serde.workspace = true

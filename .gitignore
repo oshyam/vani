@@ -1,0 +1,39 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+target/
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+*.swp
+
+# Test / coverage
+coverage/
+playwright-report/
+test-results/
+
+# Tauri generated
+**/src-tauri/gen/
+**/src-tauri/WixTools/
+
+# Local models and app data
+*.tzf
+*.tzf.gz
+*.onnx
+*.onnx.gz
+models/
+!/apps/desktop/src/features/models/
