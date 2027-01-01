@@ -26,11 +26,24 @@ Windows packages are not published yet. When they are:
 
 ### macOS
 
-1. Download `vani-macos.dmg`. This file is Apple Silicon only.
+Apple Silicon only. The app is not notarized yet. The installer checks the download, copies vani into Applications, and clears the download flag so the first open does not need Open Anyway.
+
+```bash
+sh install.sh
+```
+
+If you already downloaded `vani-macos.dmg` and `vani-macos.dmg.sha256` into the same folder:
+
+```bash
+sh install.sh vani-macos.dmg vani-macos.dmg.sha256
+```
+
+Or install by hand:
+
+1. Download `vani-macos.dmg`.
 2. Open the `.dmg` and drag vani into Applications.
 3. Launch vani from Applications. If macOS blocks the app because it is not notarized, open System Settings, go to Privacy & Security, and choose Open Anyway.
-4. On first launch, allow the one-time TinyASR model download.
-5. Grant microphone permission, set the shortcut, and start dictating.
+4. On first launch, allow microphone access, download the TinyASR model once, set the shortcut, and start dictating.
 
 ### Linux
 

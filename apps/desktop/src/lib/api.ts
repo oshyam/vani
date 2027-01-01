@@ -31,6 +31,7 @@ export const api = {
   deleteTranscript: (id: number) => invoke<void>("delete_transcript", { id }),
   deleteAllTranscripts: () => invoke<void>("delete_all_transcripts"),
   copyText: (text: string) => invoke<void>("copy_text", { text }),
+  requestMicrophone: () => invoke<void>("request_microphone"),
   permissionHints: () => invoke<PermissionHints>("permission_hints"),
 };
 

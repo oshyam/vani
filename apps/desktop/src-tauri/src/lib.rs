@@ -334,6 +334,14 @@ fn copy_text(text: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn request_microphone() -> Result<(), String> {
+    // Opening the input stream is what makes macOS show the microphone prompt.
+    vani_audio::Capture::start(None)
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn permission_hints() -> serde_json::Value {
     serde_json::json!({
         "microphone": vani_platform::microphone_hint(),
@@ -415,6 +423,7 @@ pub fn run() {
             delete_transcript,
             delete_all_transcripts,
             copy_text,
+            request_microphone,
             permission_hints
         ])
         .setup(move |app| {

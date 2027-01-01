@@ -26,6 +26,9 @@ export function App() {
       .getEngineStatus()
       .then(setStatus)
       .catch((err: unknown) => setError(String(err)));
+    api.requestMicrophone().catch(() => {
+      // The dictation screen shows the microphone hint if access is denied.
+    });
     const unsubs = [onCoreEvent(applyEvent), onDictationFinished(setResult)];
     return () => {
       unsubs.forEach((p) => p.then((fn) => fn()));
