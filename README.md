@@ -57,6 +57,24 @@ Or install by hand:
 3. Launch vani from Applications. If macOS blocks the app because it is not notarized, open System Settings, go to Privacy & Security, and choose Open Anyway.
 4. On first launch, allow microphone access, download the TinyASR model once, set the shortcut, and start dictating.
 
+To uninstall on macOS:
+
+```bash
+curl -fsSL https://github.com/oshyam/vani/releases/latest/download/uninstall.sh | sh
+```
+
+That removes `vani.app` and its login item. Local models and transcript history stay in `~/Library/Application Support/vani`. To delete those too:
+
+```bash
+curl -fsSL https://github.com/oshyam/vani/releases/latest/download/uninstall.sh | sh -s -- --purge
+```
+
+If you already downloaded `uninstall.sh`:
+
+```bash
+sh uninstall.sh
+```
+
 ### Linux
 
 Linux packages are not published yet. When they are:
@@ -82,9 +100,9 @@ Create a release only after the software is ready to ship.
 1. Build signed packages for all three platforms.
 2. Publish these files on [GitHub Releases](https://github.com/oshyam/vani/releases):
    - Windows: `vani-windows-setup.exe`
-   - macOS: `vani-macos.dmg`
+   - macOS: `vani-macos.dmg`, `install.sh`, and `uninstall.sh`
    - Linux: `vani-linux.AppImage`, and `vani-linux.deb` if available
-3. Attach checksums, version notes, and licence notices.
+3. Attach checksums, version notes, `LICENSE`, and `NOTICE`.
 4. Confirm a Windows, macOS, and Linux user can download one file, install, launch, download the model once, and dictate.
 
 Do not bundle the TinyASR model in the installer.
@@ -265,6 +283,7 @@ Core dictation runs locally. Audio and transcripts are not sent to a cloud servi
 
 - TinyASR model: [https://huggingface.co/TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR)
 - App releases: [https://github.com/oshyam/vani/releases](https://github.com/oshyam/vani/releases)
+- License: [LICENSE](LICENSE)
 - Product requirements: [PRD.md](PRD.md)
 
 ## Development
