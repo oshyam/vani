@@ -54,8 +54,9 @@ export function Onboarding() {
               <input value={shortcut} onChange={(e) => setShortcut(e.target.value)} />
             </Field>
             <p className="muted">
-              Confirm a shortcut, then grant microphone access when the system asks. You can run a test
-              dictation from the main window after setup.
+              Confirm a shortcut, then grant microphone and Accessibility access when asked. After
+              setup, focus Chrome or another text field, use the shortcut, and speak. Toggle starts
+              and stops; Auto stops after a pause.
             </p>
             <Button disabled={busy || !shortcut.trim()} onClick={finish}>
               Finish setup

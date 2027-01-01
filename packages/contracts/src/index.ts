@@ -1,4 +1,4 @@
-export type ActivationMode = "toggle" | "pushToTalk";
+export type ActivationMode = "toggle" | "pushToTalk" | "auto";
 export type CleanupMode = "raw" | "clean";
 export type InsertionMode = "insert" | "clipboard";
 export type NotchPosition = "topCenter" | "topLeft" | "topRight";

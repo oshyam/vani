@@ -14,8 +14,10 @@ use vani_asr::{
 };
 use vani_audio::{append_bounded, Capture};
 use vani_platform::{insert_text, models_dir, InsertResult};
-use vani_storage::{clean_transcript, CleanupMode, InsertionMode, Settings, Store, Transcript};
-use vani_vad::rms_level;
+use vani_storage::{
+    clean_transcript, ActivationMode, CleanupMode, InsertionMode, Settings, Store, Transcript,
+};
+use vani_vad::{rms_level, AutoStop};
 
 #[derive(Debug, Error)]
 pub enum CoreError {
@@ -330,7 +332,7 @@ impl AppCore {
         if !self.engine.lock().unwrap().is_loaded() {
             self.activate_language(&settings.language)?;
         }
-        let engine = self.engine.lock().unwrap().clone();
+        let mut engine = self.engine.lock().unwrap().clone();
         let mut preview = engine.live_preview(&settings.language)?;
         let capture = Capture::start(settings.microphone.as_deref())?;
         emit(CoreEvent::AudioStarted);
@@ -338,17 +340,26 @@ impl AppCore {
         let mut pcm = Vec::new();
         let mut previewed = 0;
         let mut last_level = Instant::now();
+        let mut auto_stop = AutoStop::default();
+        let mut last_auto = Instant::now();
 
         while self.recording.load(Ordering::SeqCst) && !self.cancel.load(Ordering::SeqCst) {
             if let Some(chunk) = capture.recv_timeout(std::time::Duration::from_millis(50)) {
                 append_bounded(&mut pcm, &chunk)?;
+                let level = rms_level(&chunk);
                 if last_level.elapsed().as_millis() >= 50 {
                     last_level = Instant::now();
                     emit(CoreEvent::AudioLevel {
-                        level: rms_level(&chunk),
+                        level,
                         elapsed_ms: started.elapsed().as_millis() as u64,
                     });
                 }
+                if settings.activation_mode == ActivationMode::Auto
+                    && auto_stop.observe(level, last_auto.elapsed().as_millis() as u64)
+                {
+                    self.recording.store(false, Ordering::SeqCst);
+                }
+                last_auto = Instant::now();
                 // Feed only new samples so longer recordings don't stall the meter.
                 if pcm.len() - previewed >= vani_audio::TARGET_RATE as usize / 4 {
                     let text = preview(&pcm[previewed..]);
@@ -374,7 +385,14 @@ impl AppCore {
         }
 
         let duration_ms = started.elapsed().as_millis() as i64;
-        let language = Self::choose_language(&engine, &settings, &pcm);
+        let mut language = Self::choose_language(&engine, &settings, &pcm);
+        if !Self::engine_supports(&engine, &language) {
+            if self.activate_language(&language).is_ok() {
+                engine = self.engine.lock().unwrap().clone();
+            } else {
+                language = settings.language.clone();
+            }
+        }
         let raw = engine.transcribe_final(&language, &pcm, &settings.custom_vocabulary)?;
         if raw.trim().is_empty() {
             self.recording.store(false, Ordering::SeqCst);
@@ -424,6 +442,13 @@ impl AppCore {
             .detect_language(pcm, &candidates)
             .map(|(lang, _)| lang)
             .unwrap_or_else(|| settings.language.clone())
+    }
+
+    fn engine_supports(engine: &TinyAsrEngine, language: &str) -> bool {
+        engine
+            .languages()
+            .iter()
+            .any(|code| code == language || code.split('-').next() == language.split('-').next())
     }
 
     fn asr_file_for(&self, language: &str) -> Result<String, CoreError> {

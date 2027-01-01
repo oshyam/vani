@@ -45,6 +45,7 @@ export function Settings() {
           >
             <option value="toggle">Toggle</option>
             <option value="pushToTalk">Push to talk</option>
+            <option value="auto">Auto: stop after a pause</option>
           </select>
         </Field>
         <Field label="Microphone">
@@ -60,8 +61,26 @@ export function Settings() {
             ))}
           </select>
         </Field>
+        <label className="row">
+          <input
+            type="checkbox"
+            checked={draft.autoDetectLanguage}
+            onChange={(e) => setDraft({ ...draft, autoDetectLanguage: e.target.checked })}
+          />
+          Auto-detect language
+        </label>
+        {!draft.autoDetectLanguage && (
+          <Field label="Language">
+            <input
+              value={draft.language}
+              maxLength={32}
+              autoCapitalize="none"
+              onChange={(e) => setDraft({ ...draft, language: e.target.value })}
+            />
+          </Field>
+        )}
         <div className="field">
-          <span>Language</span>
+          <span>Models</span>
           <Button tone="ghost" onClick={() => setView("models")}>
             {draft.language.toUpperCase()} · Manage models
           </Button>
@@ -91,14 +110,6 @@ export function Settings() {
         <Field label="Custom vocabulary, comma separated">
           <input value={vocabulary} onChange={(e) => setVocabulary(e.target.value)} />
         </Field>
-        <label className="row">
-          <input
-            type="checkbox"
-            checked={draft.autoDetectLanguage}
-            onChange={(e) => setDraft({ ...draft, autoDetectLanguage: e.target.checked })}
-          />
-          Auto-detect language
-        </label>
         <label className="row">
           <input
             type="checkbox"

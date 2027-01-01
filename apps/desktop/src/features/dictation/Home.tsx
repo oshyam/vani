@@ -85,7 +85,13 @@ export function Home() {
             <span className="muted">Working on this device</span>
           ) : (
             <>
-              <span>{settings?.activationMode === "pushToTalk" ? "Hold" : "Press"}</span>
+              <span>
+                {settings?.activationMode === "pushToTalk"
+                  ? "Hold"
+                  : settings?.activationMode === "auto"
+                    ? "Press, speak, then pause"
+                    : "Press"}
+              </span>
               <span className="keys">
                 {shortcut?.split("+").map((key) => (
                   <kbd key={key}>{key}</kbd>

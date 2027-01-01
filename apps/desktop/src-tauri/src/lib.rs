@@ -95,6 +95,7 @@ fn start_session(app: AppHandle) {
     if state.busy.swap(true, Ordering::SeqCst) {
         return;
     }
+    vani_platform::remember_frontmost();
     let settings = match state
         .core
         .settings()
@@ -342,6 +343,15 @@ fn request_microphone() -> Result<(), String> {
 }
 
 #[tauri::command]
+fn request_accessibility() -> bool {
+    if vani_platform::accessibility_trusted() {
+        return true;
+    }
+    vani_platform::prompt_accessibility();
+    vani_platform::accessibility_trusted()
+}
+
+#[tauri::command]
 fn permission_hints() -> serde_json::Value {
     serde_json::json!({
         "microphone": vani_platform::microphone_hint(),
@@ -370,7 +380,11 @@ pub fn run() {
                         .map(|s| s.activation_mode)
                         .unwrap_or(vani_storage::ActivationMode::Toggle);
                     match (mode, event.state()) {
-                        (vani_storage::ActivationMode::Toggle, ShortcutState::Pressed) => {
+                        (
+                            vani_storage::ActivationMode::Toggle
+                            | vani_storage::ActivationMode::Auto,
+                            ShortcutState::Pressed,
+                        ) => {
                             if state.core.is_recording() {
                                 state.core.stop_dictation();
                             } else {
@@ -424,6 +438,7 @@ pub fn run() {
             delete_all_transcripts,
             copy_text,
             request_microphone,
+            request_accessibility,
             permission_hints
         ])
         .setup(move |app| {
@@ -469,6 +484,9 @@ pub fn run() {
 
             if settings.model_ready_or_false(&core) {
                 let _ = core.activate_language(&settings.language);
+            }
+            if !vani_platform::accessibility_trusted() {
+                vani_platform::prompt_accessibility();
             }
             Ok(())
         })

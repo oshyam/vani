@@ -23,6 +23,7 @@ pub struct Settings {
     pub activation_mode: ActivationMode,
     pub microphone: Option<String>,
     pub language: String,
+    #[serde(default = "default_auto_detect")]
     pub auto_detect_language: bool,
     pub cleanup_mode: CleanupMode,
     pub filler_words: Vec<String>,
@@ -41,6 +42,7 @@ pub struct Settings {
 pub enum ActivationMode {
     Toggle,
     PushToTalk,
+    Auto,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -103,6 +105,10 @@ pub enum NotchAnimation {
     Fluid,
 }
 
+fn default_auto_detect() -> bool {
+    true
+}
+
 impl Default for Settings {
     fn default() -> Self {
         // Provisional development defaults. PRD section 14 still leaves product defaults open.
@@ -112,7 +118,7 @@ impl Default for Settings {
             activation_mode: ActivationMode::Toggle,
             microphone: None,
             language: "en".into(),
-            auto_detect_language: false,
+            auto_detect_language: true,
             cleanup_mode: CleanupMode::Raw,
             filler_words: vec![
                 "um".into(),
@@ -322,6 +328,19 @@ pub fn clean_transcript(text: &str, fillers: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn default_settings_detect_language_automatically() {
+        assert!(Settings::default().auto_detect_language);
+    }
+
+    #[test]
+    fn saved_settings_without_auto_detect_enable_it() {
+        let mut value = serde_json::to_value(Settings::default()).unwrap();
+        value.as_object_mut().unwrap().remove("autoDetectLanguage");
+        let loaded: Settings = serde_json::from_value(value).unwrap();
+        assert!(loaded.auto_detect_language);
+    }
 
     #[test]
     fn clean_removes_fillers_and_repeats() {

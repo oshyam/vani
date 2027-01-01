@@ -55,7 +55,7 @@ Or install by hand:
 1. Download `vani-macos.dmg`.
 2. Open the `.dmg` and drag vani into Applications.
 3. Launch vani from Applications. If macOS blocks the app because it is not notarized, open System Settings, go to Privacy & Security, and choose Open Anyway.
-4. On first launch, allow microphone access, download the TinyASR model once, set the shortcut, and start dictating.
+4. On first launch, allow microphone and Accessibility access, download the TinyASR model once, set the shortcut, and start dictating.
 
 To uninstall on macOS:
 
@@ -90,7 +90,7 @@ Debian and Ubuntu users may also install `vani-linux.deb` if that file is publis
 
 1. Wait for the TinyASR download from [https://huggingface.co/TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) to finish and verify.
 2. Later launches skip the model download if it is already installed.
-3. Focus a text field in another application and use the shortcut to dictate.
+3. Focus a text field in another application and use the shortcut to dictate. Toggle starts and stops; Auto stops after a pause. Language is detected automatically unless you turn that off in Settings.
 4. After the first successful model download, dictation works offline.
 
 ## Making a release
@@ -157,7 +157,7 @@ flowchart TD
     D --> E[Download from Hugging Face and verify]
     E --> F{Download OK?}
     F -->|No| D
-    F -->|Yes| G[Request microphone permission]
+    F -->|Yes| G[Request microphone and Accessibility permission]
     C -->|Yes| G
     G --> H[Configure global shortcut]
     H --> I[Run microphone and transcription test]
@@ -172,7 +172,7 @@ flowchart TD
     B --> C[Capture foreground target]
     C --> D[Start microphone capture]
     D --> E[Notch shows recording]
-    E --> F[Stop via shortcut or notch]
+    E --> F[Stop via shortcut, notch, or pause in Auto]
     F --> G[Rust completes recognition]
     G --> H{Cleanup enabled?}
     H -->|Yes| I[Deterministic cleanup]

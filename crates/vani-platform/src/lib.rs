@@ -99,7 +99,8 @@ pub fn insert_text(text: &str, paste: bool, restore_clipboard: bool) -> InsertRe
             message: Some("Transcript copied to the clipboard.".into()),
         };
     }
-    thread::sleep(Duration::from_millis(40));
+    restore_frontmost();
+    thread::sleep(Duration::from_millis(80));
     let pasted = paste_shortcut().is_ok();
     thread::sleep(Duration::from_millis(80));
 
@@ -155,6 +156,32 @@ fn paste_shortcut() -> Result<(), PlatformError> {
         .map_err(|e| PlatformError::Insert(e.to_string()))
 }
 
+pub fn remember_frontmost() {
+    #[cfg(target_os = "macos")]
+    macos::remember_frontmost();
+}
+
+pub fn restore_frontmost() {
+    #[cfg(target_os = "macos")]
+    macos::restore_frontmost();
+}
+
+pub fn accessibility_trusted() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        macos::accessibility_trusted()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        true
+    }
+}
+
+pub fn prompt_accessibility() {
+    #[cfg(target_os = "macos")]
+    macos::prompt_accessibility();
+}
+
 pub fn accessibility_hint() -> &'static str {
     #[cfg(target_os = "macos")]
     {
@@ -182,5 +209,55 @@ pub fn microphone_hint() -> &'static str {
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
         "Allow microphone access in your desktop environment's privacy settings."
+    }
+}
+
+#[cfg(target_os = "macos")]
+mod macos {
+    use std::process::Command;
+    use std::sync::Mutex;
+
+    static FRONT_PID: Mutex<Option<i32>> = Mutex::new(None);
+
+    pub fn remember_frontmost() {
+        *FRONT_PID.lock().unwrap() = frontmost_pid();
+    }
+
+    pub fn restore_frontmost() {
+        let Some(pid) = *FRONT_PID.lock().unwrap() else {
+            return;
+        };
+        let script = format!(
+            "tell application \"System Events\" to set frontmost of first process whose unix id is {pid} to true"
+        );
+        let _ = Command::new("osascript").args(["-e", &script]).status();
+    }
+
+    pub fn accessibility_trusted() -> bool {
+        #[link(name = "ApplicationServices", kind = "framework")]
+        extern "C" {
+            fn AXIsProcessTrusted() -> u8;
+        }
+        unsafe { AXIsProcessTrusted() != 0 }
+    }
+
+    pub fn prompt_accessibility() {
+        if accessibility_trusted() {
+            return;
+        }
+        let _ = Command::new("open")
+            .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
+            .status();
+    }
+
+    fn frontmost_pid() -> Option<i32> {
+        let output = Command::new("osascript")
+            .args([
+                "-e",
+                "tell application \"System Events\" to unix id of first process whose frontmost is true",
+            ])
+            .output()
+            .ok()?;
+        String::from_utf8(output.stdout).ok()?.trim().parse().ok()
     }
 }

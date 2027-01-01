@@ -67,7 +67,7 @@ vani prioritises privacy, low resource usage, responsiveness, and a maintainable
 ### 5.1 Dictation
 
 - Register a configurable system-wide shortcut.
-- Support push-to-talk and toggle-to-record modes.
+- Support push-to-talk, toggle-to-record, and auto-stop after a pause.
 - Capture microphone audio through the native Rust layer.
 - Display recording feedback immediately after activation.
 - Stream partial transcription when supported by the selected ASR engine.

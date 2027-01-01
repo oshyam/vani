@@ -29,6 +29,9 @@ export function App() {
     api.requestMicrophone().catch(() => {
       // The dictation screen shows the microphone hint if access is denied.
     });
+    api.requestAccessibility().catch(() => {
+      // Insertion falls back to the clipboard if Accessibility is denied.
+    });
     const unsubs = [onCoreEvent(applyEvent), onDictationFinished(setResult)];
     return () => {
       unsubs.forEach((p) => p.then((fn) => fn()));
